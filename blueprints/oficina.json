@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "oficina",
+  "title": "Oficina Pedal",
+  "entities": [
+    {"name": "servicos", "label": "Serviços", "fields": [
+      {"name": "nome", "label": "Nome", "type": "text", "required": true},
+      {"name": "centavos", "label": "Preço em centavos", "type": "integer", "required": true},
+      {"name": "minutos", "label": "Duração em minutos", "type": "integer", "required": true}
+    ]},
+    {"name": "reservas", "label": "Agendamentos", "fields": [
+      {"name": "cliente", "label": "Primeiro nome", "type": "text", "required": true},
+      {"name": "servico", "label": "Serviço", "type": "text", "required": true},
+      {"name": "dia", "label": "Dia", "type": "date", "required": true},
+      {"name": "inicio", "label": "Horário", "type": "text", "required": true}
+    ]}
+  ]
+}

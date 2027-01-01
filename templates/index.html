@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRUD Maker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142d35;background:#f3f6f5;font:16px/1.5 system-ui}
+main{max-width:1100px;margin:auto;padding:5vw 4vw}header,nav,form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;font-weight:700}small{color:#11675b;letter-spacing:.08em}
+h1{font-size:clamp(1.9rem,5vw,3rem);letter-spacing:-.04em;margin:.6em 0}
+section{background:white;border:1px solid #d9e4e1;border-radius:16px;margin-top:22px;padding:22px;overflow:auto}
+button,input{font:inherit;border:1px solid #cbdad7;padding:9px 14px;border-radius:9px;color:inherit;background:white}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#087969}button.active,button[type=submit]{background:#076556;color:white}
+form{align-items:end}label{flex:1;min-width:155px;font-size:.9rem;font-weight:600}input{display:block;width:100%;margin-top:6px;font-weight:400}
+table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:12px 8px;border-bottom:1px solid #e6eceb}
+td:last-child{text-align:right;white-space:nowrap}td button{font-size:.85rem;margin-left:6px}
+td button+button{color:#9f3440}#status{min-height:1.5em;color:#83431e;margin:6px 0}h2{margin:0 0 16px;font-size:1.2rem}
+</style>
+<main>
+<header>CRUD Maker <small>PROTÓTIPO LOCAL · Apenas dados fictícios. Nunca digite senhas.</small></header>
+<h1></h1><nav></nav>
+<section><h2 id="mode"></h2><form></form></section>
+<div id="status" role="status"></div>
+<section><h2 id="count"></h2><table><thead></thead><tbody></tbody></table></section>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+function node(parent, tag, text) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+/* API_START */
+async function api(path, method='GET', data) {
+  const response = await fetch('/api'+path, {method, headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const value = await response.json();
+  if (!response.ok) throw Error(value);
+  return value;
+}
+/* API_END */
+const report = err => $('#status').textContent = err.message;
+let current;
+async function select(entity, tab) {
+  current = entity;
+  const path = '/'+entity.name;
+  const fields = entity.fields;
+  const form = $('form');
+  const inputs = new Map();
+  let key;
+  for (const btn of $('nav').children) btn.classList.toggle('active',btn===tab);
+  form.replaceChildren();
+  $('#status').textContent = '';
+  $('tbody').replaceChildren();
+  $('thead').replaceChildren();
+  const header = node($('thead'),'tr');
+  for (const field of fields) {
+    const label = node(form,'label',field.label+(field.required?' *':''));
+    const input = node(label,'input');
+    input.autocomplete = 'off';
+    input.type = field.type==='integer'?'number':field.type;
+    if (field.type==='number') input.step = 'any';
+    input.required = field.required;
+    input.maxLength = 500;
+    inputs.set(field.name,input);
+    node(header,'th',field.label);
+  }
+  node(header,'th','');
+  const save = node(form,'button','Adicionar');
+  save.type = 'submit';
+  const cancel = node(form,'button','Cancelar');
+  cancel.type = 'button';
+  function edit(row) {
+    key = row?.id;
+    $('#mode').textContent = key?'Editar registro':'Novo registro';
+    save.textContent = key?'Salvar':'Adicionar';
+    cancel.hidden = !key;
+    for (const [name,input] of inputs) input.value = row?.[name] ?? '';
+    if (key) form.querySelector('input').focus();
+  }
+  cancel.onclick = () => edit();
+  edit();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    save.disabled = true;
+    try {
+      const body = {};
+      for (const [name,input] of inputs)
+        body[name] = input.value===''?null:input.type==='number'?input.valueAsNumber:input.value;
+      await api(path+(key?'/'+key:''),key?'PUT':'POST',body);
+      if (current===entity) await select(entity,tab);
+    } catch (err) { report(err); } finally { save.disabled = false; }
+  };
+  const rows = await api(path);
+  if (current!==entity) return;
+  $('#count').textContent = entity.label+' ('+rows.length+')';
+  const tbody = $('tbody');
+  tbody.replaceChildren();
+  for (const row of rows) {
+    const tr = node(tbody,'tr');
+    for (const field of fields) node(tr,'td',row[field.name] ?? '—');
+    const actions = node(tr,'td');
+    node(actions,'button','Editar').onclick = () => edit(row);
+    node(actions,'button','Excluir').onclick = async () => {
+      if (!confirm('Excluir este registro?')) return;
+      try {
+        await api(path+'/'+row.id,'DELETE');
+        if (current===entity) await select(entity,tab);
+      } catch (err) { report(err); }
+    };
+  }
+}
+api('').then(spec=>{
+  document.title = $('h1').textContent = spec.title;
+  for (const entity of spec.entities) {
+    const tab = node($('nav'),'button',entity.label);
+    tab.onclick = () => select(entity,tab).catch(report);
+  }
+  $('nav').firstChild.click();
+}).catch(report);
+</script>
+</html>
