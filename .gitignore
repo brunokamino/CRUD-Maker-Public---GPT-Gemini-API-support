@@ -1,0 +1,10 @@
+.env*
+*.key
+*.pem
+*.sqlite*
+*.db
+dist/
+.state/
+__pycache__/
+.venv/
+meu.json
