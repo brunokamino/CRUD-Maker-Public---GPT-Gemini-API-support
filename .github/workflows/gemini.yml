@@ -1,0 +1,41 @@
+name: Gerar cadastro com Gemini
+on:
+  workflow_dispatch:
+    inputs:
+      pedido:
+        description: Pedido fictício em uma linha
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths: [pedidos/atual.txt]
+permissions:
+  contents: read
+jobs:
+  gerar:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python iniciar.py --testar
+      - name: Gerar com segredo do próprio repositório
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PEDIDO: ${{ inputs.pedido }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            test -f pedidos/atual.txt && test ! -L pedidos/atual.txt
+            python iniciar.py --gemini --gerar < pedidos/atual.txt
+          else
+            printf '%s\n' "$PEDIDO" | python iniciar.py --gemini --gerar
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cadastro
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error

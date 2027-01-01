@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "name": "catalogo",
+  "title": "Catálogo de produtos",
+  "entities": [
+    {"name": "produtos", "label": "Produtos", "fields": [
+      {"name": "nome", "label": "Nome", "type": "text", "required": true},
+      {"name": "preco", "label": "Preço", "type": "number", "required": true},
+      {"name": "estoque", "label": "Estoque", "type": "integer", "required": false}
+    ]},
+    {"name": "fornecedores", "label": "Fornecedores", "fields": [
+      {"name": "nome", "label": "Nome", "type": "text", "required": true},
+      {"name": "email", "label": "E-mail", "type": "email", "required": false}
+    ]}
+  ]
+}
